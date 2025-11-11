@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/context/auth/AuthContext';
+import { useAuth } from '@/context/auth/InstantAuthContext';
 import { useRouter } from 'next/navigation';
 import { Order } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

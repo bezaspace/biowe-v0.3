@@ -1,13 +1,9 @@
 "use server";
 
 import { NextRequest, NextResponse } from 'next/server';
-import { adminApp } from '@/firebase/admin';
-import { getFirestore } from 'firebase-admin/firestore';
-import { auth } from 'firebase-admin';
+import { adminDB } from '@/lib/instant-admin';
 import { isAdmin } from '@/lib/admin';
 import { Order, UpdateOrderStatusRequest } from '@/types';
-
-const db = getFirestore(adminApp);
 
 // GET - Fetch single order
 export async function GET(
@@ -15,30 +11,37 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    console.log(`GET /api/orders/${params.id} - Fetching order from InstantDB`);
+    
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Verify token
     const token = authHeader.split(' ')[1];
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-    } catch {
+    const user = await adminDB.auth.verifyToken(token);
+    
+    if (!user) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
-    const userId = decoded.uid;
+    const userId = user.id;
     const orderId = params.id;
 
-    // Get the order
-    const orderDoc = await db.collection('orders').doc(orderId).get();
-    
-    if (!orderDoc.exists) {
+    // Query for the specific order
+    const data = await adminDB.query({
+      orders: {
+        [orderId]: {}
+      }
+    });
+
+    // Check if order exists
+    if (!data.orders || !data.orders[orderId]) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    const order = { id: orderDoc.id, ...orderDoc.data() } as Order;
+    const order = { id: orderId, ...data.orders[orderId] } as Order;
 
     // Check if user owns this order or is admin
     const admin = await isAdmin(userId);
@@ -46,9 +49,11 @@ export async function GET(
       return NextResponse.json({ error: 'Forbidden - You can only view your own orders' }, { status: 403 });
     }
 
+    console.log(`✅ Found order: ${order.orderNumber}`);
+
     return NextResponse.json({ order });
   } catch (error) {
-    console.error('Error fetching order:', error);
+    console.error('❌ Error fetching order:', error);
     return NextResponse.json({ error: 'Failed to fetch order' }, { status: 500 });
   }
 }
@@ -59,21 +64,22 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    console.log(`PUT /api/orders/${params.id} - Updating order status`);
+    
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Verify token and check admin
     const token = authHeader.split(' ')[1];
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-    } catch {
+    const user = await adminDB.auth.verifyToken(token);
+    
+    if (!user) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
-    const userId = decoded.uid;
-    const admin = await isAdmin(userId);
+    const admin = await isAdmin(user.id);
     if (!admin) {
       return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 });
     }
@@ -87,14 +93,19 @@ export async function PUT(
       return NextResponse.json({ error: 'Invalid order status' }, { status: 400 });
     }
 
-    // Get current order
-    const orderDoc = await db.collection('orders').doc(orderId).get();
-    if (!orderDoc.exists) {
+    // Check if order exists
+    const existingData = await adminDB.query({
+      orders: {
+        [orderId]: {}
+      }
+    });
+
+    if (!existingData.orders || !existingData.orders[orderId]) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    const currentOrder = orderDoc.data() as Order;
-    const now = new Date().toISOString();
+    const currentOrder = { id: orderId, ...existingData.orders[orderId] } as Order;
+    const now = Date.now();
 
     // Prepare update data
     const updateData: any = {
@@ -132,11 +143,20 @@ export async function PUT(
     }
 
     // Update the order
-    await db.collection('orders').doc(orderId).update(updateData);
+    await adminDB.transact([
+      adminDB.tx.orders[orderId].update(updateData)
+    ]);
+
+    console.log(`✅ Order ${orderId} updated to status: ${body.status}`);
 
     // Fetch updated order
-    const updatedOrderDoc = await db.collection('orders').doc(orderId).get();
-    const updatedOrder = { id: updatedOrderDoc.id, ...updatedOrderDoc.data() } as Order;
+    const updatedData = await adminDB.query({
+      orders: {
+        [orderId]: {}
+      }
+    });
+
+    const updatedOrder = { id: orderId, ...updatedData.orders[orderId] } as Order;
 
     return NextResponse.json({ 
       order: updatedOrder,
@@ -144,7 +164,7 @@ export async function PUT(
     });
 
   } catch (error) {
-    console.error('Error updating order:', error);
+    console.error('❌ Error updating order:', error);
     return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
   }
 }
@@ -155,29 +175,36 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    console.log(`DELETE /api/orders/${params.id} - Processing order cancellation/deletion`);
+    
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Verify token
     const token = authHeader.split(' ')[1];
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-    } catch {
+    const user = await adminDB.auth.verifyToken(token);
+    
+    if (!user) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
-    const userId = decoded.uid;
+    const userId = user.id;
     const orderId = params.id;
 
     // Get the order
-    const orderDoc = await db.collection('orders').doc(orderId).get();
-    if (!orderDoc.exists) {
+    const existingData = await adminDB.query({
+      orders: {
+        [orderId]: {}
+      }
+    });
+
+    if (!existingData.orders || !existingData.orders[orderId]) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    const order = { id: orderDoc.id, ...orderDoc.data() } as Order;
+    const order = { id: orderId, ...existingData.orders[orderId] } as Order;
     const admin = await isAdmin(userId);
 
     // Check permissions
@@ -193,21 +220,32 @@ export async function DELETE(
     }
 
     if (admin) {
-      // Admin can delete the order completely
-      await db.collection('orders').doc(orderId).delete();
+      // Admin can delete the order completely (soft delete by setting status to cancelled)
+      await adminDB.transact([
+        adminDB.tx.orders[orderId].update({
+          status: 'cancelled',
+          paymentStatus: 'refunded',
+          updatedAt: Date.now(),
+          adminNotes: (order.adminNotes || '') + '\n[Admin deleted order]'
+        })
+      ]);
+      console.log(`✅ Order ${orderId} deleted by admin`);
       return NextResponse.json({ message: 'Order deleted successfully' });
     } else {
       // User cancels the order (update status)
-      await db.collection('orders').doc(orderId).update({
-        status: 'cancelled',
-        paymentStatus: 'refunded',
-        updatedAt: new Date().toISOString(),
-      });
+      await adminDB.transact([
+        adminDB.tx.orders[orderId].update({
+          status: 'cancelled',
+          paymentStatus: 'refunded',
+          updatedAt: Date.now(),
+        })
+      ]);
+      console.log(`✅ Order ${orderId} cancelled by user`);
       return NextResponse.json({ message: 'Order cancelled successfully' });
     }
 
   } catch (error) {
-    console.error('Error deleting/cancelling order:', error);
+    console.error('❌ Error deleting/cancelling order:', error);
     return NextResponse.json({ error: 'Failed to process request' }, { status: 500 });
   }
 }

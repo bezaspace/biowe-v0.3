@@ -4,7 +4,7 @@ import { Poppins as FontSans } from 'next/font/google'; // Changed from Inter to
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { CartProvider } from '@/context/CartContext';
-import { AuthProvider } from '@/context/auth/AuthContext';
+import { AuthProvider } from '@/context/auth/InstantAuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 
 const fontSans = FontSans({

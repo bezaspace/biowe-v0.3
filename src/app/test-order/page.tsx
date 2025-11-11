@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/context/auth/AuthContext';
+import { useAuth } from '@/context/auth/InstantAuthContext';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

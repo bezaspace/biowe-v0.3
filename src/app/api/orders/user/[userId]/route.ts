@@ -1,13 +1,9 @@
 "use server";
 
 import { NextRequest, NextResponse } from 'next/server';
-import { adminApp } from '@/firebase/admin';
-import { getFirestore } from 'firebase-admin/firestore';
-import { auth } from 'firebase-admin';
+import { adminDB } from '@/lib/instant-admin';
 import { isAdmin } from '@/lib/admin';
 import { Order } from '@/types';
-
-const db = getFirestore(adminApp);
 
 // GET - Fetch orders for a specific user
 export async function GET(
@@ -15,20 +11,22 @@ export async function GET(
   { params }: { params: { userId: string } }
 ) {
   try {
+    console.log(`GET /api/orders/user/${params.userId} - Fetching user orders from InstantDB`);
+    
     const authHeader = request.headers.get('authorization');
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Verify token
     const token = authHeader.split(' ')[1];
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-    } catch {
+    const user = await adminDB.auth.verifyToken(token);
+    
+    if (!user) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
     }
 
-    const requestingUserId = decoded.uid;
+    const requestingUserId = user.id;
     const targetUserId = params.userId;
 
     // Check if user is requesting their own orders or is admin
@@ -44,42 +42,47 @@ export async function GET(
     const status = url.searchParams.get('status');
     const limit = parseInt(url.searchParams.get('limit') || '20');
     const offset = parseInt(url.searchParams.get('offset') || '0');
-    const sortBy = url.searchParams.get('sortBy') || 'createdAt';
-    const sortOrder = url.searchParams.get('sortOrder') || 'desc';
 
-    // Build query
-    let query = db.collection('orders')
-      .where('userId', '==', targetUserId)
-      .orderBy(sortBy, sortOrder as 'asc' | 'desc');
+    // Build query for InstantDB
+    const queryData: any = {
+      orders: {
+        $: {
+          where: { userId: targetUserId }
+        }
+      }
+    };
 
     // Add status filter if provided
     if (status) {
-      query = query.where('status', '==', status);
+      queryData.orders.$.where.status = status;
     }
 
-    // Execute query with pagination
-    const snapshot = await query.limit(limit).offset(offset).get();
-    
-    const orders = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
+    // Execute query
+    const data = await adminDB.query(queryData);
+    const { orders } = data;
+
+    // Convert to array and apply sorting (InstantDB doesn't have server-side sorting)
+    let ordersArray = Object.entries(orders || {}).map(([id, orderData]) => ({
+      ...orderData,
+      id
     })) as Order[];
 
-    // Get total count for pagination (this is a separate query)
-    let totalQuery = db.collection('orders').where('userId', '==', targetUserId);
-    if (status) {
-      totalQuery = totalQuery.where('status', '==', status);
-    }
-    const totalSnapshot = await totalQuery.get();
-    const total = totalSnapshot.size;
+    // Sort by createdAt descending
+    ordersArray.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    // Apply pagination
+    const total = ordersArray.length;
+    const paginatedOrders = ordersArray.slice(offset, offset + limit);
 
     // Calculate pagination info
     const hasMore = offset + limit < total;
     const page = Math.floor(offset / limit) + 1;
     const totalPages = Math.ceil(total / limit);
 
+    console.log(`✅ Found ${paginatedOrders.length} orders (page ${page}/${totalPages})`);
+
     return NextResponse.json({
-      orders,
+      orders: paginatedOrders,
       pagination: {
         total,
         page,
@@ -91,7 +94,7 @@ export async function GET(
     });
 
   } catch (error) {
-    console.error('Error fetching user orders:', error);
+    console.error('❌ Error fetching user orders:', error);
     return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
   }
 }

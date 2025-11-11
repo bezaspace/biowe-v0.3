@@ -7,7 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import Link from 'next/link';
 import { ShoppingCart, Trash2, CreditCard } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { useAuth } from '@/context/auth/AuthContext';
+import { useAuth } from '@/context/auth/InstantAuthContext';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import PromoCodeForm from '@/components/cart/PromoCodeForm';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/context/auth/AuthContext';
+import { useAuth } from '@/context/auth/InstantAuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import ProductAdminSection from '@/components/products/ProductAdminSection';

@@ -1,32 +1,35 @@
-import { NextResponse } from "next/server";
-import { adminAuth, adminStorage } from "@/firebase/admin";
+import { NextRequest, NextResponse } from "next/server";
+import { adminDB } from "@/lib/instant-admin";
 import { isAdmin } from "@/lib/admin";
+import { randomUUID } from "crypto";
 
 // Helper to parse multipart/form-data
 import { Readable } from "stream";
-import { randomUUID } from "crypto";
 
 // Use 'busboy' for parsing multipart form data
 const Busboy = require("busboy");
 
 export const runtime = "nodejs"; // Ensure Node.js runtime for streaming
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    console.log("POST /api/products/upload - Uploading product image");
+    
     // Auth check
     const authHeader = request.headers.get("authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    
     const token = authHeader.split(" ")[1];
-    let decoded;
-    try {
-      decoded = await adminAuth.verifyIdToken(token);
-    } catch {
+    const user = await adminDB.auth.verifyToken(token);
+    
+    if (!user) {
       return NextResponse.json({ error: "Invalid token" }, { status: 401 });
     }
-    const uid = decoded.uid;
-    const admin = await isAdmin(uid);
+
+    // Check if user is admin
+    const admin = await isAdmin(user.id);
     if (!admin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -70,23 +73,24 @@ export async function POST(request: Request) {
     if (typeof originalName === "string" && originalName.includes(".")) {
       ext = originalName.split(".").pop() || "jpg";
     }
-    const storageFileName = `products/${randomUUID()}.${ext}`;
+    
+    // Generate unique filename
+    const storagePath = `products/${randomUUID()}.${ext}`;
 
-    // Upload to Firebase Storage
-    const bucket = adminStorage.bucket();
-    const file = bucket.file(storageFileName);
-    await file.save(buffer, {
-      metadata: { contentType: fileMime },
-      public: true,
+    // Upload to InstantDB Storage using admin SDK
+    const { data } = await adminDB.storage.uploadFile(storagePath, buffer, {
+      contentType: fileMime,
+      contentDisposition: `inline; filename="${originalName}"`
     });
 
-    // Make file public and get URL
-    await file.makePublic();
-    const publicUrl = `https://storage.googleapis.com/${bucket.name}/${storageFileName}`;
+    console.log(`✅ File uploaded successfully: ${storagePath}`);
+    
+    // Get the file URL from the upload result
+    const fileUrl = data?.url || `https://instant-storage.s3.amazonaws.com/${storagePath}`;
 
-    return NextResponse.json({ url: publicUrl });
+    return NextResponse.json({ url: fileUrl });
   } catch (error: any) {
-    console.error("Image upload error:", error);
+    console.error("❌ Image upload error:", error);
     return NextResponse.json({ error: error.message || "Upload failed" }, { status: 500 });
   }
 }

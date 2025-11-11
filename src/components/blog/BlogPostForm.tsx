@@ -24,7 +24,7 @@ export default function BlogPostForm({
     imageAlt: initial.imageAlt || "",
     dataAiHint: initial.dataAiHint || "",
     author: initial.author || "",
-    date: initial.date || new Date().toISOString(),
+    date: initial.date ? (typeof initial.date === 'string' ? initial.date : new Date(initial.date).toISOString()) : new Date().toISOString(),
   });
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -181,7 +181,7 @@ export default function BlogPostForm({
           className="border px-2 py-1 rounded w-full"
           name="date"
           type="date"
-          value={form.date.substring(0, 10)}
+          value={typeof form.date === 'string' ? form.date.substring(0, 10) : ''}
           onChange={handleChange}
           required
         />

@@ -3,11 +3,13 @@ import { BlogPostCard } from '@/components/blog/BlogPostCard';
 import type { BlogPost } from '@/types';
 import { Rss } from 'lucide-react';
 
+export const dynamic = 'force-dynamic';
+
 async function getBlogPosts(): Promise<BlogPost[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9002';
-    const res = await fetch(`${baseUrl}/api/blog`, {
-      cache: 'no-store', // Ensure fresh data on each request
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:9002'}/api/blog`, {
+      // Remove cache: 'no-store' to avoid dynamic server usage error
+      next: { revalidate: 60 } // Cache for 60 seconds
     });
     
     if (!res.ok) {

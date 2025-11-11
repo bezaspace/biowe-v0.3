@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
-import { ShoppingBag, Menu, Search as SearchIcon, User } from 'lucide-react';
+import { useEffect, useState, Suspense } from 'react';
+import { ShoppingBag, Menu, User } from 'lucide-react';
 import { useSearch } from '@/lib/search';
 import { useCart } from '@/context/CartContext';
 import { usePathname } from 'next/navigation';
@@ -12,7 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { UserMenu } from '@/components/auth/UserMenu';
-import { useAuth } from '@/context/auth/AuthContext';
+import { useAuth } from '@/context/auth/InstantAuthContext';
+import { SearchInput } from '@/components/shared/SearchInput';
 import {
   Sheet,
   SheetContent,
@@ -24,23 +25,12 @@ import {
 export function Navbar() {
   const { getCartItemCount } = useCart();
   const { user, loading } = useAuth();
-  
-  // Debug logs
-  console.log('Navbar - Auth State:', { user, loading });
   const pathname = usePathname();
   const cartItemCount = getCartItemCount();
   const [isOpen, setIsOpen] = useState(false);
-  const { search, setSearch } = useSearch();
-  const [searchQuery, setSearchQuery] = useState(search);
 
-  useEffect(() => {
-    setSearchQuery(search);
-  }, [search]);
-
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-    setSearch(query);
-  };
+  // Debug logs
+  console.log('Navbar - Auth State:', { user, loading });
 
   const navLinks = [
     { href: '/', label: 'Home' },
@@ -114,7 +104,7 @@ export function Navbar() {
             </Sheet>
           </div>
 
-          {/* Desktop Search and Navigation */}
+          {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-6">
             {navLinks.map((link) => (
               <Link
@@ -146,18 +136,51 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center space-x-4">
+            <Suspense fallback={<div className="w-32 h-4 bg-muted rounded animate-pulse" />}>
+              <SearchSection />
+            </Suspense>
+            
             <Link href="/cart" className="relative flex items-center text-foreground hover:text-primary transition-colors p-2">
               <ShoppingBag className="h-7 w-7" />
-              {cartItemCount > 0 && (
-                <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center rounded-full text-xs">
-                  {cartItemCount}
-                </Badge>
-              )}
+              <Suspense fallback={<div className="absolute -top-1 -right-1 h-5 w-5 bg-red-500 rounded-full" />}>
+                {cartItemCount > 0 && (
+                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center rounded-full text-xs">
+                    {cartItemCount}
+                  </Badge>
+                )}
+              </Suspense>
               <span className="sr-only">View shopping cart</span>
             </Link>
           </div>
         </div>
       </nav>
     </header>
+  );
+}
+
+// Search section wrapped in Suspense to fix useSearchParams issue
+function SearchSection() {
+  const { search, setSearch } = useSearch();
+  const [searchQuery, setSearchQuery] = useState(search);
+
+  useEffect(() => {
+    setSearchQuery(search);
+  }, [search]);
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    setSearch(query);
+  };
+
+  return (
+    <div className="hidden md:flex items-center space-x-4">
+      <SearchInput 
+        value={searchQuery}
+        onChange={handleSearch}
+        placeholder="Search products..."
+        variant="navbar"
+        className="w-64"
+      />
+    </div>
   );
 }

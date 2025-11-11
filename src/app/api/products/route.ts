@@ -1,45 +1,50 @@
 "use server";
-import { NextResponse } from 'next/server';
-import { adminApp } from '@/firebase/admin';
-import { getFirestore } from 'firebase-admin/firestore';
+
+import { NextRequest, NextResponse } from 'next/server';
+import { adminDB } from '@/lib/instant-admin';
+import { AppSchema } from '@/lib/instant-admin';
+import { id } from '@instantdb/admin';
 import { isAdmin } from '@/lib/admin';
 
+// GET - Fetch all products from InstantDB
 export async function GET() {
   try {
-    const db = getFirestore(adminApp);
-    const snapshot = await db.collection('products').get();
-    const products = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    console.log('GET /api/products - Fetching products from InstantDB');
+    
+    // Fetch products from InstantDB
+    const data = await adminDB.query({
+      products: {
+        $: {
+          where: { isActive: true }
+        }
+      }
+    });
+
+    const { products } = data;
+    console.log(`✅ Found ${products.length} products`);
+
     return NextResponse.json(products);
   } catch (error) {
-    console.error('Error fetching products:', error);
+    console.error('❌ Error fetching products from InstantDB:', error);
     return NextResponse.json({ error: 'Failed to fetch products' }, { status: 500 });
   }
 }
 
-  
-
-export async function POST(request: Request) {
+// POST - Create new product in InstantDB
+export async function POST(request: NextRequest) {
   try {
-    // Admin check (expects Authorization: Bearer <token>)
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    console.log('POST /api/products - Creating new product');
+    
+    // Verify user authentication using our custom auth
+    const { getCurrentUser } = await import('@/lib/auth');
+    const user = await getCurrentUser();
+
+    if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const token = authHeader.split(' ')[1];
-    // Decode token to get UID (assume Firebase Auth JWT)
-    const { auth } = await import('firebase-admin');
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-    } catch {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-    }
-    const uid = decoded.uid;
-    const admin = await isAdmin(uid);
-    if (!admin) {
+
+    // Check if user is admin
+    if (!user.isAdmin) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -56,14 +61,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 
-    const db = getFirestore(adminApp);
-    const docRef = await db.collection('products').add({
+    // Transform to InstantDB format
+    const productData = {
       name: body.name,
       description: body.description,
       price: body.price,
       imageSrc: body.imageSrc,
       imageAlt: body.imageAlt,
-      category: body.category,
       dataAiHint: body.dataAiHint || '',
       rating: body.rating || 0,
       reviewCount: body.reviewCount || 0,
@@ -72,11 +76,25 @@ export async function POST(request: Request) {
       howToUse: body.howToUse || '',
       ingredients: body.ingredients || '',
       safetyInfo: body.safetyInfo || '',
-    });
+      category: body.category,
+      createdAt: Date.now(),
+      isActive: true,
+    };
 
-    return NextResponse.json({ id: docRef.id, ...body }, { status: 201 });
+    // Create product in InstantDB
+    const result = await adminDB.transact([
+      adminDB.tx.products[id()].update(productData)
+    ]);
+
+    console.log('✅ Product created successfully:', result);
+
+    return NextResponse.json({ 
+      id: result['tx-id'], 
+      ...productData 
+    }, { status: 201 });
+
   } catch (error) {
-    console.error('Error adding product:', error);
-    return NextResponse.json({ error: 'Failed to add product' }, { status: 500 });
+    console.error('❌ Error creating product:', error);
+    return NextResponse.json({ error: 'Failed to create product' }, { status: 500 });
   }
 }

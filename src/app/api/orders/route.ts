@@ -1,10 +1,7 @@
-"use server";
-
 import { NextRequest, NextResponse } from 'next/server';
-import { adminApp } from '@/firebase/admin';
-import { getFirestore } from 'firebase-admin/firestore';
-import { auth } from 'firebase-admin';
-import { isAdmin } from '@/lib/admin';
+import { init, id } from '@instantdb/admin';
+import schema from '../../../../instant.schema';
+import { requireAdmin, getCurrentUser } from '@/lib/auth';
 import { 
   Order, 
   CreateOrderRequest, 
@@ -14,7 +11,18 @@ import {
   Product 
 } from '@/types';
 
-const db = getFirestore(adminApp);
+// Initialize InstantDB Admin
+const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID!;
+const ADMIN_TOKEN = process.env.INSTANT_APP_ADMIN_TOKEN!;
+
+if (!APP_ID || !ADMIN_TOKEN) {
+  throw new Error('Missing InstantDB environment variables');
+}
+
+export const adminDB = init({
+  appId: APP_ID,
+  adminToken: ADMIN_TOKEN,
+});
 
 // Generate order number
 function generateOrderNumber(): string {
@@ -37,23 +45,10 @@ function calculateTax(subtotal: number): number {
 // GET - Fetch all orders (Admin only)
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const token = authHeader.split(' ')[1];
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-    } catch {
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-    }
-
-    const uid = decoded.uid;
-    const admin = await isAdmin(uid);
-    if (!admin) {
-      return NextResponse.json({ error: 'Forbidden - Admin access required' }, { status: 403 });
+    // Use our working custom authentication system
+    const user = await requireAdmin();
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized - Admin access required' }, { status: 401 });
     }
 
     // Get query parameters for filtering
@@ -62,19 +57,56 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(url.searchParams.get('limit') || '50');
     const offset = parseInt(url.searchParams.get('offset') || '0');
 
-    let query = db.collection('orders').orderBy('createdAt', 'desc');
-    
+    // Build InstantDB query
+    const query: any = {
+      orders: {
+        $: {
+          limit,
+          offset,
+          order: { serverCreatedAt: 'desc' }
+        }
+      }
+    };
+
     if (status) {
-      query = query.where('status', '==', status);
+      query.orders.$.where = { status };
     }
 
-    const snapshot = await query.limit(limit).offset(offset).get();
-    const orders = snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-    })) as Order[];
+    // Query orders using InstantDB
+    const result = await adminDB.query(query);
+    const orderData = (result as any).orders || [];
+    
+    // Transform the data to match the Order interface
+    const orders = orderData.map((order: any) => ({
+      id: order.id,
+      orderNumber: order.orderNumber,
+      userId: order.userId,
+      userEmail: order.userEmail,
+      userName: order.userName,
+      items: order.items || [],
+      summary: order.summary || {
+        subtotal: 0,
+        discountAmount: 0,
+        discountCode: undefined,
+        shippingCost: 0,
+        taxAmount: 0,
+        totalAmount: 0
+      },
+      shippingAddress: order.shippingAddress,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+      confirmedAt: order.confirmedAt,
+      shippedAt: order.shippedAt,
+      deliveredAt: order.deliveredAt,
+      notes: order.notes,
+      adminNotes: order.adminNotes,
+      trackingNumber: order.trackingNumber,
+      estimatedDelivery: order.estimatedDelivery
+    }));
 
-    return NextResponse.json({ orders, total: snapshot.size });
+    return NextResponse.json({ orders, total: orders.length });
   } catch (error) {
     console.error('Error fetching orders:', error);
     return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
@@ -85,25 +117,15 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   console.log('POST /api/orders - Starting order creation');
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    // Use our working custom authentication system
+    const user = await getCurrentUser();
+    if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const token = authHeader.split(' ')[1];
-    console.log('POST /api/orders - Verifying token');
-    let decoded;
-    try {
-      decoded = await auth().verifyIdToken(token);
-      console.log('POST /api/orders - Token verified for user:', decoded.uid);
-    } catch (error) {
-      console.error('POST /api/orders - Token verification failed:', error);
-      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
-    }
-
-    const userId = decoded.uid;
-    const userEmail = decoded.email || '';
-    const userName = decoded.name || decoded.email || 'Unknown User';
+    const userId = user.uid;
+    const userEmail = user.email || '';
+    const userName = user.displayName || 'Unknown User';
     console.log('POST /api/orders - User info:', { userId, userEmail, userName });
 
     const body: CreateOrderRequest = await request.json();
@@ -124,8 +146,19 @@ export async function POST(request: NextRequest) {
     const productIds = body.items.map(item => item.productId);
     console.log('POST /api/orders - Fetching products:', productIds);
     
-    const productPromises = productIds.map(id => db.collection('products').doc(id).get());
-    const productDocs = await Promise.all(productPromises);
+    // Create query to get all products at once
+    const productsQuery = {
+      products: {
+        $: {
+          where: {
+            id: { $in: productIds }
+          }
+        }
+      }
+    };
+
+    const productsResult = await adminDB.query(productsQuery);
+    const products = (productsResult as any).products || [];
 
     // Validate all products exist and build order items
     const orderItems: OrderItem[] = [];
@@ -133,9 +166,11 @@ export async function POST(request: NextRequest) {
 
     for (let i = 0; i < body.items.length; i++) {
       const item = body.items[i];
-      const productDoc = productDocs[i];
+      
+      // Find product in the fetched products
+      const product = products.find((p: any) => p.id === item.productId);
 
-      if (!productDoc.exists) {
+      if (!product) {
         console.error(`POST /api/orders - Product not found: ${item.productId}`);
         
         // For test products, create a mock product
@@ -166,7 +201,6 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
 
-      const product = { id: productDoc.id, ...productDoc.data() } as Product;
       const itemSubtotal = product.price * item.quantity;
 
       orderItems.push({
@@ -247,7 +281,8 @@ export async function POST(request: NextRequest) {
     };
 
     // Create order object
-    const now = new Date().toISOString();
+    const now = Date.now();
+    const orderId = id();
     const order: Omit<Order, 'id'> = {
       orderNumber: generateOrderNumber(),
       userId,
@@ -258,18 +293,27 @@ export async function POST(request: NextRequest) {
       shippingAddress: body.shippingAddress,
       status: 'pending',
       paymentStatus: 'pending', // In a real app, this would be set after payment processing
-      createdAt: now,
-      updatedAt: now,
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
       notes: body.notes,
     };
 
-    // Save to Firestore
-    console.log('POST /api/orders - Saving order to Firestore');
-    const docRef = await db.collection('orders').add(order);
-    console.log('POST /api/orders - Order saved with ID:', docRef.id);
+    // Save to InstantDB
+    console.log('POST /api/orders - Saving order to InstantDB');
+    
+    // Create the order using InstantDB transaction
+    const transaction = [
+      adminDB.tx.orders[orderId].update({
+        id: orderId,
+        ...order
+      })
+    ];
+    
+    const result = await adminDB.transact(transaction);
+    console.log('POST /api/orders - Order saved with ID:', orderId, 'Result:', result);
     
     const createdOrder: Order = {
-      id: docRef.id,
+      id: orderId,
       ...order,
     };
 

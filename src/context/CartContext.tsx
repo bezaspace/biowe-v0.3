@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useAuth } from './auth/InstantAuthContext';
 import type { Product, CartItem, Discount, CreateOrderRequest, ShippingAddress } from '@/types';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
@@ -34,6 +35,7 @@ interface CartProviderProps {
 }
 
 export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
+  const { getIdToken, user } = useAuth();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
   const [discount, setDiscount] = useState<Discount | null>(null);
@@ -180,14 +182,16 @@ export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
       throw new Error('Please complete your profile and shipping address before placing an order. Go to your profile page to add your shipping information.');
     }
 
-    // Get auth token
-    const auth = await import('@/firebase/client');
-    const user = auth.auth.currentUser;
+    // Check if user is authenticated
     if (!user) {
       throw new Error('You must be signed in to place an order');
     }
 
-    const token = await user.getIdToken();
+    // Get auth token
+    const token = await getIdToken();
+    if (!token) {
+      throw new Error('Failed to get authentication token');
+    }
 
     // Prepare order data
     const orderData: CreateOrderRequest = {

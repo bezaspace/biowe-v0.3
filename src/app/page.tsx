@@ -22,8 +22,21 @@ async function getFeaturedProducts(): Promise<Product[]> {
   const res = await fetch(`${baseUrl}/api/products`, {
     cache: 'no-store',
   });
-  const products: Product[] = await res.json();
-  return products.slice(0, 4);
+  
+  if (!res.ok) {
+    console.error('Failed to fetch products:', res.status, res.statusText);
+    return []; // Return empty array on error
+  }
+  
+  const data = await res.json();
+  
+  // Ensure data is an array before calling slice
+  if (!Array.isArray(data)) {
+    console.error('Expected array but got:', typeof data, data);
+    return []; // Return empty array if not an array
+  }
+  
+  return data.slice(0, 4);
 }
 
 async function getTestimonials(): Promise<Testimonial[]> {
