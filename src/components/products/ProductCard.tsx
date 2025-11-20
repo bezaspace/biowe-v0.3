@@ -33,9 +33,9 @@ export function ProductCard({ product }: ProductCardProps) {
   const decreaseQuantity = () => setQuantity(prev => Math.max(1, prev - 1));
 
   return (
-    <Card className="flex flex-col overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 h-full w-[260px] sm:w-[300px] md:w-[340px] mx-auto">
+    <Card className="flex flex-col overflow-hidden rounded-2xl border border-muted bg-card shadow-sm hover:shadow-lg transition-shadow duration-300 h-full w-full">
       <CardHeader className="p-0">
-        <Link href={`/products/${product.id}`} className="block relative w-full h-48">
+        <Link href={`/products/${product.id}`} className="block relative w-full h-40 sm:h-48">
           <Image
             src={product.imageSrc}
             alt={product.imageAlt}
@@ -44,6 +44,11 @@ export function ProductCard({ product }: ProductCardProps) {
             className="object-cover"
             data-ai-hint={product.dataAiHint}
           />
+          {product.availability && (
+            <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-secondary shadow-sm">
+              {product.availability}
+            </span>
+          )}
         </Link>
       </CardHeader>
       <CardContent className="p-2 flex-grow">

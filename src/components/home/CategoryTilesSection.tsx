@@ -43,29 +43,29 @@ export const CategoryTilesSection: React.FC<CategoryTilesSectionProps> = ({ prod
   }
 
   return (
-    <section className="mb-1">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-1">
+    <section className="mb-4">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-2">
         <div className="flex md:grid md:grid-cols-6 gap-3 overflow-x-auto no-scrollbar">
           {categories.map((category) => (
             <Link
               key={category.name}
               href={`/products?category=${encodeURIComponent(category.name)}`}
-              className="flex-shrink-0 flex flex-col items-center group block rounded-lg shadow hover:shadow-md transition-shadow bg-white dark:bg-background overflow-hidden border border-muted"
-              style={{ minWidth: 64, maxWidth: 100 }}
+              className="flex-shrink-0 flex flex-col items-center group rounded-2xl bg-white/90 hover:bg-white shadow-sm hover:shadow-md transition-all border border-muted/60 px-3 py-2"
+              style={{ minWidth: 90, maxWidth: 120 }}
             >
-              <div className="relative w-16 h-16 md:w-full md:aspect-square bg-muted">
+              <div className="relative mb-1 h-16 w-16 rounded-full bg-muted overflow-hidden">
                 <Image
                   src={category.imageSrc}
                   alt={category.imageAlt || category.name}
                   fill
                   sizes="64px"
-                  className="transition-transform group-hover:scale-105"
+                  className="transition-transform group-hover:scale-110"
                   style={{ objectFit: 'cover' }}
                   priority={true}
                 />
               </div>
-              <div className="mt-1 text-center w-16 md:w-full">
-                <span className="text-[10px] md:text-sm font-medium text-primary group-hover:text-secondary transition-colors truncate block">
+              <div className="mt-0.5 text-center w-full">
+                <span className="text-[11px] md:text-sm font-medium text-foreground group-hover:text-secondary transition-colors truncate block">
                   {category.name}
                 </span>
               </div>
@@ -75,6 +75,7 @@ export const CategoryTilesSection: React.FC<CategoryTilesSectionProps> = ({ prod
       </div>
     </section>
   );
-};
+}
+;
 
 export default CategoryTilesSection;

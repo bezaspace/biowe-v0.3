@@ -57,7 +57,14 @@ export function Navbar() {
   };
 
   return (
-    <header className="bg-background shadow-md sticky top-0 z-50">
+    <header className="bg-background/95 backdrop-blur sticky top-0 z-50 shadow-sm border-b border-muted/60">
+      <div className="hidden md:block bg-secondary text-secondary-foreground text-xs py-2">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <span>Free delivery on orders above 499</span>
+          <span className="hidden lg:inline">Special savings on BioWe gardening essentials</span>
+          <span>Fast, reliable dispatch</span>
+        </div>
+      </div>
       <nav className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Mobile Menu */}

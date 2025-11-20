@@ -50,28 +50,94 @@ async function getRecentBlogPosts(): Promise<BlogPost[]> {
 // Hero Section Component
 function HeroSection() {
   return (
-    <section className="relative bg-gradient-to-r from-green-100 via-emerald-50 to-teal-100 dark:from-green-900 dark:via-emerald-950 dark:to-teal-900 aspect-[4/3] min-h-[225px] rounded-xl shadow-lg overflow-hidden">
-      <div className="absolute inset-0 opacity-10">
-        {/* Decorative background elements if desired */}
-      </div>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-        <Leaf className="mx-auto h-10 w-10 text-secondary mb-3" />
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight mb-3">
-          Welcome to <span className="text-secondary">BioWe</span>
-        </h1>
-        <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto mb-4">
-          Nurturing your green oasis with premium, eco-friendly gardening supplies. Grow healthier, happier plants with BioWe.
-        </p>
-        <div className="flex flex-col sm:flex-row justify-center items-center space-y-2 sm:space-y-0 sm:space-x-2">
-          <Button size="sm" asChild className="shadow-md hover:shadow-lg transition-shadow">
-            <Link href="/products">Shop All Products</Link>
-          </Button>
-          <Button size="sm" variant="outline" asChild className="shadow-md hover:shadow-lg transition-shadow">
-            <Link href="/contact">Get Expert Advice</Link>
-          </Button>
+    <section className="mt-4 mb-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-green-50 via-emerald-50 to-amber-50 dark:from-green-900 dark:via-emerald-950 dark:to-amber-900 shadow-lg">
+          <div className="absolute -left-24 -top-24 h-64 w-64 rounded-full bg-secondary/10 blur-3xl" />
+          <div className="absolute -right-24 -bottom-24 h-64 w-64 rounded-full bg-primary/20 blur-3xl" />
+          <div className="relative z-10 grid gap-8 px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-12 lg:items-center lg:gap-10">
+            <div className="space-y-4 text-center lg:text-left lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-secondary shadow-sm">
+                <Leaf className="h-4 w-4" />
+                <span>Premium bio-inputs for every garden</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold leading-tight tracking-tight">
+                Thoda pyaar,{" "}
+                <span className="text-secondary">thoda khaad</span>.
+                <br />
+                <span className="text-primary">All from BioWe.</span>
+              </h1>
+              <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto lg:mx-0">
+                From balcony pots to full-scale farms, BioWe brings science-backed, eco-friendly nutrition to every plant in your space.
+              </p>
+              <div className="flex flex-col sm:flex-row justify-center lg:justify-start items-center gap-2 sm:gap-3">
+                <Button size="lg" asChild className="shadow-md hover:shadow-lg transition-shadow w-full sm:w-auto">
+                  <Link href="/products">Shop BioWe Products</Link>
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  asChild
+                  className="bg-white/80 hover:bg-white shadow-sm hover:shadow-md transition-shadow w-full sm:w-auto"
+                >
+                  <Link href="/contact">Get Growing Advice</Link>
+                </Button>
+              </div>
+            </div>
+            <div className="relative lg:col-span-6 h-56 sm:h-64 lg:h-72">
+              <div className="absolute inset-4 rounded-2xl bg-white/80 shadow-md flex items-center justify-center overflow-hidden">
+                <div className="relative h-full w-full">
+                  <Image
+                    src="/images/products/garden mix.png"
+                    alt="Selection of BioWe products arranged together"
+                    fill
+                    className="object-contain"
+                    priority
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-background to-transparent"></div>
+    </section>
+  );
+}
+
+function BenefitsStripSection() {
+  return (
+    <section className="mb-10">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="flex items-center gap-3 rounded-xl bg-white shadow-sm border border-muted px-4 py-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary/10 text-secondary">
+              <Truck className="h-5 w-5" />
+            </div>
+            <div className="text-sm">
+              <p className="font-semibold">Fast delivery</p>
+              <p className="text-xs text-muted-foreground">Quick dispatch on all BioWe orders</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl bg-white shadow-sm border border-muted px-4 py-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary/10 text-secondary">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div className="text-sm">
+              <p className="font-semibold">Lab-tested quality</p>
+              <p className="text-xs text-muted-foreground">Safe, science-backed formulations</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl bg-white shadow-sm border border-muted px-4 py-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary/10 text-secondary">
+              <Smile className="h-5 w-5" />
+            </div>
+            <div className="text-sm">
+              <p className="font-semibold">Loved by growers</p>
+              <p className="text-xs text-muted-foreground">Trusted by home & pro gardeners</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -80,50 +146,29 @@ function HeroSection() {
 interface FeaturedProductsProps {
   products: Product[];
 }
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselPrevious,
-  CarouselNext,
-  CarouselDots,
-} from '@/components/ui/carousel';
 import { ProductCard } from '@/components/products/ProductCard';
 
 function FeaturedProductsSection({ products }: FeaturedProductsProps) {
+  if (!products || products.length === 0) {
+    return null;
+  }
+
   return (
     <section className="mb-16">
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-3xl font-bold tracking-tight text-secondary">Featured Products</h2>
-        <Button variant="link" asChild className="text-secondary hover:text-primary">
-          <Link href="/products">
-            View All <ChevronRight className="ml-1 h-5 w-5" />
-          </Link>
-        </Button>
-      </div>
-      <div className="relative flex flex-col items-center">
-        <Carousel
-          opts={{
-            align: 'center',
-            containScroll: 'trimSnaps',
-            slidesToScroll: 1,
-          }}
-          className="w-full max-w-md sm:max-w-lg md:max-w-xl lg:max-w-2xl"
-        >
-          <CarouselContent>
-            {products.map((product) => (
-              <CarouselItem
-                key={product.id}
-                className="basis-[80%] sm:basis-[70%] md:basis-[60%] lg:basis-[45%] transition-all"
-              >
-                <ProductCard product={product} />
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselPrevious />
-          <CarouselNext />
-          <CarouselDots count={products.length} />
-        </Carousel>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-3xl font-bold tracking-tight text-secondary">Featured Products</h2>
+          <Button variant="link" asChild className="text-secondary hover:text-primary">
+            <Link href="/products">
+              View All <ChevronRight className="ml-1 h-5 w-5" />
+            </Link>
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -247,6 +292,7 @@ export default async function HomePage() {
     <div>
       <CategoryTilesSection products={allProducts} />
       <HeroSection />
+      <BenefitsStripSection />
       <CategorySection />
       <FeaturedProductsSection products={featuredProducts} />
       <WhyChooseUsSection />

@@ -10,28 +10,31 @@ interface CategoryCardProps {
   description?: string; // Make description optional
 }
 
-const CategoryCard: React.FC<CategoryCardProps> = ({ title, imageUrl }) => {
+const CategoryCard: React.FC<CategoryCardProps & { subtitle?: string }> = ({ title, imageUrl, subtitle }) => {
   return (
-    <Card className="flex flex-col overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300 h-full w-[260px] sm:w-[300px] md:w-[340px] mx-auto">
-      <CardHeader className="p-0">
-        <Link href={`/products?category=${encodeURIComponent(title)}`} className="block relative w-full h-48">
+    <Link href={`/products?category=${encodeURIComponent(title)}`} className="block h-full">
+      <Card className="flex flex-col overflow-hidden rounded-3xl bg-white shadow-md hover:shadow-xl transition-shadow duration-300 h-full">
+        <CardHeader className="p-0 relative h-48">
           <Image
             src={imageUrl}
             alt={title}
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform hover:scale-105"
+            className="object-cover"
           />
-        </Link>
-      </CardHeader>
-      <CardContent className="p-3 pt-2 pb-3 text-center">
-        <CardTitle className="text-base font-medium">
-          <Link href={`/products?category=${encodeURIComponent(title)}`} className="hover:text-primary transition-colors">
+          <div className="absolute left-4 top-4 text-white text-lg font-semibold drop-shadow-md">
             {title}
-          </Link>
-        </CardTitle>
-      </CardContent>
-    </Card>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-3 pb-4 text-center">
+          {subtitle && (
+            <p className="text-sm font-semibold text-secondary">
+              {subtitle}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </Link>
   );
 };
 
