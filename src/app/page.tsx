@@ -36,7 +36,7 @@ async function getFeaturedProducts(): Promise<Product[]> {
     return []; // Return empty array if not an array
   }
   
-  return data.slice(0, 4);
+  return data.slice(0, 9);
 }
 
 async function getTestimonials(): Promise<Testimonial[]> {
@@ -147,6 +147,7 @@ interface FeaturedProductsProps {
   products: Product[];
 }
 import { ProductCard } from '@/components/products/ProductCard';
+import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from '@/components/ui/carousel';
 
 function FeaturedProductsSection({ products }: FeaturedProductsProps) {
   if (!products || products.length === 0) {
@@ -164,10 +165,18 @@ function FeaturedProductsSection({ products }: FeaturedProductsProps) {
             </Link>
           </Button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div className="relative">
+          <Carousel opts={{ align: 'start', loop: true, slidesToScroll: 3 }} className="w-full">
+            <CarouselContent className="-ml-1">
+              {products.map((product) => (
+                <CarouselItem key={product.id} className="pl-1 basis-1/3">
+                  <ProductCard product={product} />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="hidden md:flex" />
+            <CarouselNext className="hidden md:flex" />
+          </Carousel>
         </div>
       </div>
     </section>

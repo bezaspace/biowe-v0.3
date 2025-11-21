@@ -4,7 +4,7 @@ import type { Product } from '@/types';
 import { PackageSearch } from 'lucide-react';
 
 interface ProductsPageProps {
-  searchParams: { q?: string };
+  searchParams: Promise<{ q?: string }>;
 }
 
 import { headers } from 'next/headers';
@@ -42,7 +42,8 @@ export const metadata = {
 };
 
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
-  const products = await getFilteredProducts(searchParams.q);
+  const resolvedSearchParams = await searchParams;
+  const products = await getFilteredProducts(resolvedSearchParams.q);
 
   return (
     <div className="space-y-12">
