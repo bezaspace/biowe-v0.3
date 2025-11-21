@@ -10,9 +10,10 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "create-admin": "tsx scripts/create-first-admin.ts",
-    "seed:blog": "tsx scripts/seedBlogPosts.ts",
-    "seed:comprehensive": "NODE_ENV=development NEXT_PUBLIC_INSTANT_APP_ID=a2468156-cdcd-4157-81a2-8a9ce31325c8 INSTANT_APP_ADMIN_TOKEN=c5471f93-6e11-4f68-8c20-809c6fc243ca tsx scripts/seed-comprehensive.ts"
+        "seed:blog": "tsx scripts/seedBlogPosts.ts",
+    "seed:comprehensive": "NODE_ENV=development NEXT_PUBLIC_INSTANT_APP_ID=a2468156-cdcd-4157-81a2-8a9ce31325c8 INSTANT_APP_ADMIN_TOKEN=c5471f93-6e11-4f68-8c20-809c6fc243ca tsx scripts/seed-comprehensive.ts",
+    "admin-helper": "tsx scripts/grant-admin.ts",
+    "auth-fix": "tsx scripts/cleanup-and-fix-auth.ts"
   },
   "dependencies": {
     "@genkit-ai/googleai": "^1.8.0",
@@ -41,7 +42,6 @@
     "@radix-ui/react-toast": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.1.8",
     "@tanstack/react-query": "^5.66.0",
-    "bcryptjs": "^2.4.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
@@ -49,7 +49,6 @@
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "genkit": "^1.8.0",
-    "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.475.0",
     "next": "15.2.3",
     "patch-package": "^8.0.0",
@@ -63,8 +62,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
-    "@types/jsonwebtoken": "^9.0.8",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",

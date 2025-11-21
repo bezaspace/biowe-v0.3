@@ -12,10 +12,10 @@ import { Eye, Package, Truck, CheckCircle, XCircle, RefreshCw } from "lucide-rea
 import { toast } from "@/hooks/use-toast";
 
 type OrderAdminSectionProps = {
-  getIdToken: () => Promise<string | null>;
+  user: any; // TODO: Add proper user type
 };
 
-export default function OrderAdminSection({ getIdToken }: OrderAdminSectionProps) {
+export default function OrderAdminSection({ user }: OrderAdminSectionProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,20 +35,30 @@ export default function OrderAdminSection({ getIdToken }: OrderAdminSectionProps
 
   // Fetch orders
   const fetchOrders = async () => {
+    if (!user) {
+      setError('No current user found');
+      return;
+    }
+
+    const token = (user as any).refresh_token;
+    if (!token) {
+      setError('No auth token found for current user');
+      return;
+    }
+
     setLoading(true);
     setError(null);
     try {
-      const token = await getIdToken();
-      if (!token) throw new Error('No authentication token');
-
+      // Use InstantDB auth token from current user
       const url = new URL('/api/orders', window.location.origin);
       if (statusFilter !== 'all') {
         url.searchParams.set('status', statusFilter);
       }
 
       const res = await fetch(url.toString(), {
+        method: 'GET',
         headers: {
-          Authorization: `Bearer ${token}`,
+          'x-instant-token': token,
         },
       });
 
@@ -91,11 +101,28 @@ export default function OrderAdminSection({ getIdToken }: OrderAdminSectionProps
   const handleUpdateOrder = async () => {
     if (!selectedOrder) return;
 
+    if (!user) {
+      toast({
+        title: 'Update Failed',
+        description: 'No current user found',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const token = (user as any).refresh_token;
+    if (!token) {
+      toast({
+        title: 'Update Failed',
+        description: 'No auth token found for current user',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsUpdating(true);
     try {
-      const token = await getIdToken();
-      if (!token) throw new Error('No authentication token');
-
+      // Use InstantDB auth token
       const res = await fetch(`/api/orders/${selectedOrder.id}`, {
         method: 'PUT',
         headers: {

@@ -1,5 +1,3 @@
-import type { Rules } from '@instantdb/core';
-
 // InstantDB Permissions for BioWe E-commerce Migration
 // This file defines the security rules for accessing data
 
@@ -16,11 +14,17 @@ const rules = {
 
   // User profiles - users can read their own profile, admins can read/write all
   profiles: {
+    bind: [
+      'isOwner', 
+      "auth.id == data.uid",
+      'isAdmin',
+      "data.isAdmin == true",
+    ],
     allow: {
-      read: "data.$user.id == ruleParams.userId || data.isAdmin == true",
-      create: "data.$user.id == ruleParams.userId",
-      update: "data.$user.id == ruleParams.userId || data.isAdmin == true",
-      delete: "data.isAdmin == true", // Only admins can delete profiles
+      read: 'isOwner || isAdmin',
+      create: 'isOwner',
+      update: 'isOwner || isAdmin',
+      delete: 'isAdmin', // Only admins can delete profiles
     },
   },
 
@@ -46,31 +50,47 @@ const rules = {
 
   // Orders - users can read their own orders, admins can read/write all
   orders: {
+    bind: [
+      'isOwner',
+      "auth.id == data.userId",
+      'isAdmin',
+      "data.isAdmin == true",
+    ],
     allow: {
-      read: "data.userId == ruleParams.userId || data.isAdmin == true",
-      create: "data.userId == ruleParams.userId",
-      update: "data.isAdmin == true", // Only admins can update order status
-      delete: "data.isAdmin == true",
+      read: 'isOwner || isAdmin',
+      create: 'isOwner',
+      update: 'isAdmin', // Only admins can update order status
+      delete: 'isAdmin',
     },
   },
 
   // Order items - only accessible through orders (read-only for users)
   orderItems: {
+    bind: [
+      'isOrderOwner',
+      "auth.id == data.order.userId",
+      'isAdmin',
+      "data.isAdmin == true",
+    ],
     allow: {
-      read: "data.order.userId == ruleParams.userId || data.isAdmin == true",
+      read: 'isOrderOwner || isAdmin',
       create: "false", // Created through orders
-      update: "data.isAdmin == true",
-      delete: "data.isAdmin == true",
+      update: 'isAdmin',
+      delete: 'isAdmin',
     },
   },
 
   // Cart items - users can manage their own cart
   cartItems: {
+    bind: [
+      'isOwner',
+      "auth.id == data.userId",
+    ],
     allow: {
-      read: "data.userId == ruleParams.userId",
-      create: "data.userId == ruleParams.userId",
-      update: "data.userId == ruleParams.userId", 
-      delete: "data.userId == ruleParams.userId",
+      read: 'isOwner',
+      create: 'isOwner',
+      update: 'isOwner', 
+      delete: 'isOwner',
     },
   },
 
@@ -110,6 +130,6 @@ const rules = {
       $default: "false", // No dynamic attribute creation
     },
   },
-} as const;
+};
 
 export default rules;

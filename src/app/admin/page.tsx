@@ -1,6 +1,6 @@
 'use client';
 
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import ProductAdminSection from '@/components/products/ProductAdminSection';
@@ -18,29 +18,36 @@ type AdminUser = {
 };
 
 export default function AdminDashboard() {
-  const { user, loading, getIdToken } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!isLoading && !user) {
       router.push('/login');
     }
-  }, [user, loading, router]);
+  }, [user, isLoading, router]);
 
   useEffect(() => {
     const fetchUsers = async () => {
       if (!user) return;
+
+      const token = (user as any).refresh_token;
+      if (!token) {
+        setUsersError('No auth token found for current user');
+        return;
+      }
+
       setUsersLoading(true);
       setUsersError(null);
       try {
-        const token = await getIdToken();
-        if (!token) throw new Error('No ID token found');
+        // Use cookies-based authentication (session handled by InstantDB)
         const res = await fetch('/api/admin/users', {
+          method: 'GET',
           headers: {
-            Authorization: `Bearer ${token}`,
+            'x-instant-token': token,
           },
         });
         if (!res.ok) {
@@ -58,9 +65,9 @@ export default function AdminDashboard() {
     if (user) {
       fetchUsers();
     }
-  }, [user, getIdToken]);
+  }, [user]);
 
-  if (loading || !user) {
+  if (isLoading || !user) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   }
 
@@ -118,19 +125,19 @@ export default function AdminDashboard() {
         {/* Product Management Section */}
         <div className="bg-white p-6 rounded-lg shadow-md mt-8">
           <h2 className="text-xl font-semibold mb-4 text-gray-700">Manage Products</h2>
-          <ProductAdminSection getIdToken={getIdToken} />
+          <ProductAdminSection user={user} />
         </div>
 
         {/* Blog Management Section */}
         <div className="bg-white p-6 rounded-lg shadow-md mt-8">
           <h2 className="text-xl font-semibold mb-4 text-gray-700">Manage Blog Posts</h2>
-          <BlogAdminSection getIdToken={getIdToken} />
+          <BlogAdminSection user={user} />
         </div>
 
         {/* Order Management Section */}
         <div className="bg-white p-6 rounded-lg shadow-md mt-8">
           <h2 className="text-xl font-semibold mb-4 text-gray-700">Manage Orders</h2>
-          <OrderAdminSection getIdToken={getIdToken} />
+          <OrderAdminSection user={user} />
         </div>
       </div>
     </div>

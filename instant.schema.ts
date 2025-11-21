@@ -15,20 +15,16 @@ const _schema = i.graph(
       lastLoginAt: i.number(),
     }),
 
-    // User profiles
+    // User profiles (extended from InstantDB's built-in $users)
     profiles: i.entity({
       uid: i.string().unique().indexed(),
       email: i.string().unique().indexed(),
       displayName: i.string(),
       photoURL: i.string(),
       phoneNumber: i.string(),
-      password: i.string(), // Hashed password
       shippingAddress: i.any(),
       isAdmin: i.boolean(),
       isEmailVerified: i.boolean(),
-      emailVerificationToken: i.string(),
-      passwordResetToken: i.string(),
-      passwordResetExpires: i.number(),
       createdAt: i.number(),
       lastLoginAt: i.number(),
     }),

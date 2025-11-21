@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useAuth } from './auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import type { Product, CartItem, Discount, CreateOrderRequest, ShippingAddress } from '@/types';
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 

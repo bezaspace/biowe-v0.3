@@ -1,49 +1,77 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getAuthCookie, verifyToken } from './src/lib/auth';
+import { init } from '@instantdb/admin';
+
+// Initialize InstantDB admin SDK with hardcoded values for now
+const APP_ID = 'a2468156-cdcd-4157-81a2-8a9ce31325c8';
+const ADMIN_TOKEN = 'c5471f93-6e11-4f68-8c20-809c6fc243ca';
+const db = init({ appId: APP_ID, adminToken: ADMIN_TOKEN });
 
 export async function middleware(request: NextRequest) {
+  console.log('🔍 Middleware debugging for:', request.nextUrl.pathname);
+  
   // Skip middleware for non-admin routes
   if (!request.nextUrl.pathname.startsWith('/admin')) {
+    console.log('✅ Non-admin route, skipping middleware');
     return NextResponse.next();
   }
 
-  try {
-    // Get the auth token from cookies
-    const token = request.cookies.get('auth-token')?.value;
+  console.log('🛡️ Admin route detected, checking authorization...');
 
-    if (!token) {
-      // Redirect to login if no token
-      const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('redirect', request.nextUrl.pathname);
-      return NextResponse.redirect(loginUrl);
+  try {
+    // Get InstantDB session token from cookies
+    const sessionToken = request.cookies.get('instant_token')?.value;
+    console.log('🍪 Session token found:', !!sessionToken);
+    console.log('🍪 All cookies:', request.cookies.getAll().map(c => c.name));
+
+    if (!sessionToken) {
+      console.log('❌ No session token found, redirecting to home');
+      return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // Verify the JWT token
-    const payload = verifyToken(token);
+    // Verify the session with InstantDB
+    console.log('🔐 Verifying session token...');
+    const authResult = await db.auth.verifyToken(sessionToken);
+    console.log('✅ Auth result:', !!authResult);
+    
+    if (!authResult) {
+      console.log('❌ Invalid session token, redirecting to home');
+      return NextResponse.redirect(new URL('/', request.url));
+    }
 
-    if (!payload) {
-      // Invalid token, redirect to login
-      const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('redirect', request.nextUrl.pathname);
-      return NextResponse.redirect(loginUrl);
+    console.log('👤 User authenticated:', authResult.id);
+
+    // Get user's profile to check admin status
+    console.log('🔍 Checking admin status...');
+    const userProfiles = await db.query({
+      profiles: {
+        $: {
+          where: { uid: authResult.id }
+        }
+      }
+    });
+
+    const profiles = (userProfiles as any).profiles || [];
+    const userProfile = profiles[0];
+
+    console.log('📋 Profile found:', !!userProfile);
+    if (userProfile) {
+      console.log('👑 Admin status:', userProfile.isAdmin);
     }
 
     // Check if user is admin
-    if (!payload.isAdmin) {
-      // Not an admin, redirect to login or unauthorized page
-      const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('redirect', request.nextUrl.pathname);
-      return NextResponse.redirect(loginUrl);
+    if (!userProfile?.isAdmin) {
+      console.log('❌ User is not admin, redirecting to home');
+      return NextResponse.redirect(new URL('/', request.url));
     }
 
-    // If we get here, the token is valid and user is admin
+    console.log('✅ User is admin, allowing access');
+    // If we get here, the user is authenticated and is admin
     return NextResponse.next();
   } catch (error) {
-    console.error('Authentication error:', error);
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+    console.error('❌ Authentication error:', error);
+    // Redirect to home on any error
+    return NextResponse.redirect(new URL('/', request.url));
   }
 }
 

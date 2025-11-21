@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -39,7 +39,7 @@ export default function ProfilePage() {
       if (savedProfile) {
         try {
           const parsedProfile = JSON.parse(savedProfile);
-          if (parsedProfile.uid === user.uid) {
+          if (parsedProfile.id === user.id) {
             setProfile(parsedProfile);
             return;
           }
@@ -53,7 +53,7 @@ export default function ProfilePage() {
         ...prev,
         displayName: user.displayName || '',
         email: user.email || '',
-        photoURL: user.photoURL,
+        photoURL: '', // InstantDB users don't have photoURL by default
       }));
       
       // TODO: Load additional profile data from Firestore
@@ -90,7 +90,7 @@ export default function ProfilePage() {
       // In a real app, this would be saved to Firestore
       const profileData = {
         ...profile,
-        uid: user?.uid,
+        id: user?.id,
         updatedAt: new Date().toISOString(),
       };
       

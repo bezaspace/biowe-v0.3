@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useRouter } from 'next/navigation';
 import { Order } from '@/types';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,7 +14,7 @@ import Link from 'next/link';
 import OrderCard from '@/components/orders/OrderCard';
 
 export default function OrdersPage() {
-  const { user, getIdToken, loading: authLoading } = useAuth();
+  const { user, getIdToken, isLoading } = useAuth();
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,10 +33,10 @@ export default function OrdersPage() {
   const itemsPerPage = 10;
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (!isLoading && !user) {
       router.push('/login');
     }
-  }, [user, authLoading, router]);
+  }, [user, isLoading, router]);
 
   const fetchOrders = async (page: number = 1) => {
     if (!user) return;
@@ -48,7 +48,7 @@ export default function OrdersPage() {
       const token = await getIdToken();
       if (!token) throw new Error('Authentication required');
 
-      const url = new URL(`/api/orders/user/${user.uid}`, window.location.origin);
+      const url = new URL(`/api/orders/user/${user.id}`, window.location.origin);
       url.searchParams.set('limit', itemsPerPage.toString());
       url.searchParams.set('offset', ((page - 1) * itemsPerPage).toString());
       url.searchParams.set('sortBy', sortBy);
@@ -103,7 +103,7 @@ export default function OrdersPage() {
     totalSpent: orders.reduce((sum, order) => sum + order.summary.totalAmount, 0),
   };
 
-  if (authLoading || !user) {
+  if (isLoading || !user) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">

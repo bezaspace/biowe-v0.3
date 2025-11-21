@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -187,14 +187,14 @@ export function UserManagement() {
                   <label className="text-sm font-medium flex items-center gap-2">
                     <Switch
                       checked={user.isAdmin}
-                      onCheckedChange={(checked) => toggleUserAdmin(user.uid, checked)}
-                      disabled={updating === user.uid || user.uid === currentUser.uid}
+                      onCheckedChange={(checked) => toggleUserAdmin(user.id, checked)}
+                      disabled={updating === user.id || user.id === currentUser.id}
                     />
                     <span className="text-xs">
                       {user.isAdmin ? 'Remove Admin' : 'Make Admin'}
                     </span>
                   </label>
-                  {updating === user.uid && (
+                  {updating === user.id && (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
                 </div>

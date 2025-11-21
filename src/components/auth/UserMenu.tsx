@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { LogOut, User as UserIcon, Package } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -18,10 +18,7 @@ export function UserMenu() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   
-  console.log('UserMenu - Rendering with user:', user ? 'User exists' : 'No user');
-
   if (!user) {
-    console.log('UserMenu - No user, not rendering');
     return null;
   }
 
@@ -41,15 +38,11 @@ export function UserMenu() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
-            {user.photoURL ? (
-              <AvatarImage src={user.photoURL} alt={user.displayName || 'User'} />
-            ) : (
-              <AvatarFallback>{userInitials}</AvatarFallback>
-            )}
+            <AvatarFallback>{userInitials}</AvatarFallback>
           </Avatar>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
+      <DropdownMenuContent className="w-56" align="end">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">

@@ -10,9 +10,9 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { LoginModal } from '@/components/auth/LoginModal';
+import { GoogleOAuthButton } from '@/components/auth/GoogleOAuthButton';
 import { UserMenu } from '@/components/auth/UserMenu';
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { SearchInput } from '@/components/shared/SearchInput';
 import {
   Sheet,
@@ -24,13 +24,13 @@ import {
 
 export function Navbar() {
   const { getCartItemCount } = useCart();
-  const { user, loading } = useAuth();
+  const { user, isLoading } = useAuth();
   const pathname = usePathname();
   const cartItemCount = getCartItemCount();
   const [isOpen, setIsOpen] = useState(false);
 
   // Debug logs
-  console.log('Navbar - Auth State:', { user, loading });
+  console.log('Navbar - Auth State:', { user, isLoading });
 
   const navLinks = [
     { href: '/', label: 'Home' },
@@ -100,9 +100,9 @@ export function Navbar() {
                       </Link>
                     ))}
                     {/* Sign In/UserMenu for mobile sidebar just below nav links */}
-                    {!loading && (
+                    {!isLoading && (
                       <div className="flex flex-col items-start space-y-2 pt-2">
-                        {user ? <UserMenu /> : <LoginModal />}
+                        {user ? <UserMenu /> : <GoogleOAuthButton />}
                       </div>
                     )}
                   </div>
@@ -146,6 +146,11 @@ export function Navbar() {
             <Suspense fallback={<div className="w-32 h-4 bg-muted rounded animate-pulse" />}>
               <SearchSection />
             </Suspense>
+            
+            {/* Auth Section */}
+            <div className="hidden md:block">
+              {!isLoading && (user ? <UserMenu /> : <GoogleOAuthButton />)}
+            </div>
             
             <Link href="/cart" className="relative flex items-center text-foreground hover:text-primary transition-colors p-2">
               <ShoppingBag className="h-7 w-7" />

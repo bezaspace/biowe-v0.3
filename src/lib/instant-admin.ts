@@ -1,5 +1,4 @@
 import { init } from '@instantdb/admin';
-import schema from '../../instant.schema';
 
 // Admin SDK configuration for server-side operations
 const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID;
@@ -18,8 +17,4 @@ if (!ADMIN_TOKEN) {
 export const adminDB = init({
   appId: APP_ID,
   adminToken: ADMIN_TOKEN,
-  schema,
 });
-
-// Export types for use in API routes
-export type { AppSchema } from '../../instant.schema';

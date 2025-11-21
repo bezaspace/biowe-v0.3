@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/context/auth/InstantAuthContext';
+import { useAuth } from '@/hooks/useAuth';
+import { GoogleOAuthButton } from '@/components/auth/GoogleOAuthButton';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +12,7 @@ import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
-  const { user, signInWithEmail, signUpWithEmail, error: authError, loading } = useAuth();
+  const { user, error: authError, isLoading } = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
@@ -22,10 +23,10 @@ export default function LoginPage() {
 
   // Redirect if already logged in
   useEffect(() => {
-    if (user && !loading) {
+    if (user && !isLoading) {
       router.push('/');
     }
-  }, [user, loading, router]);
+  }, [user, isLoading, router]);
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,13 +34,9 @@ export default function LoginPage() {
       setError(null);
       setIsAuthenticating(true);
       
-      if (isSignUp) {
-        await signUpWithEmail(email, password, name);
-      } else {
-        await signInWithEmail(email, password);
-      }
+      // Show error message directing users to Google OAuth
+      throw new Error('Email authentication is no longer supported. Please use Google OAuth to sign in.');
       
-      // Redirect will happen automatically via useEffect
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Authentication failed';
       setError(errorMessage);
@@ -48,7 +45,7 @@ export default function LoginPage() {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -169,6 +166,11 @@ export default function LoginPage() {
               >
                 ← Back to Home
               </Link>
+            </div>
+            
+            <div className="mt-6 text-center">
+              <p className="text-sm text-gray-600 mb-4">Or sign in with Google:</p>
+              <GoogleOAuthButton />
             </div>
           </CardContent>
         </Card>

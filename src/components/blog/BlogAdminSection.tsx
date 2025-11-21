@@ -3,10 +3,10 @@ import { BlogPost } from "@/types";
 import BlogPostForm from "./BlogPostForm";
 
 type BlogAdminSectionProps = {
-  getIdToken: () => Promise<string | null>;
+  user: any; // TODO: Add proper user type
 };
 
-export default function BlogAdminSection({ getIdToken }: BlogAdminSectionProps) {
+export default function BlogAdminSection({ user }: BlogAdminSectionProps) {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,23 +47,23 @@ export default function BlogAdminSection({ getIdToken }: BlogAdminSectionProps) 
     setFormLoading(true);
     setError(null);
     try {
-      const token = await getIdToken();
+      // Use cookie-based authentication
       let res;
       if (editingPost) {
         res = await fetch(`/api/blog/${editingPost.id}`, {
           method: "PUT",
+          credentials: 'include',
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(data),
         });
       } else {
         res = await fetch("/api/blog", {
           method: "POST",
+          credentials: 'include',
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(data),
         });
@@ -87,12 +87,9 @@ export default function BlogAdminSection({ getIdToken }: BlogAdminSectionProps) 
     setLoading(true);
     setError(null);
     try {
-      const token = await getIdToken();
       const res = await fetch(`/api/blog/${id}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: 'include',
       });
       if (!res.ok) {
         const data = await res.json();
@@ -118,7 +115,6 @@ export default function BlogAdminSection({ getIdToken }: BlogAdminSectionProps) 
               setEditingPost(null);
             }}
             loading={formLoading}
-            getIdToken={getIdToken}
           />
         ) : (
           <button

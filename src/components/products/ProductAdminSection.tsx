@@ -2,10 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Product } from "@/types";
 import ProductForm from "./ProductForm";
 type ProductAdminSectionProps = {
-  getIdToken: () => Promise<string | null>;
+  user: any; // TODO: Add proper user type
 };
 
-export default function ProductAdminSection({ getIdToken }: ProductAdminSectionProps) {
+export default function ProductAdminSection({ user }: ProductAdminSectionProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,15 +50,15 @@ export default function ProductAdminSection({ getIdToken }: ProductAdminSectionP
     setFormLoading(true);
     setError(null);
     try {
-      const token = await getIdToken();
+      // Use cookie-based authentication
       let res;
       if (editingProduct) {
         // Edit
         res = await fetch(`/api/products/${editingProduct.id}`, {
           method: "PUT",
+          credentials: 'include',
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(data),
         });
@@ -66,9 +66,9 @@ export default function ProductAdminSection({ getIdToken }: ProductAdminSectionP
         // Add
         res = await fetch("/api/products", {
           method: "POST",
+          credentials: 'include',
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify(data),
         });
@@ -93,12 +93,9 @@ export default function ProductAdminSection({ getIdToken }: ProductAdminSectionP
     setLoading(true);
     setError(null);
     try {
-      const token = await getIdToken();
       const res = await fetch(`/api/products/${id}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: 'include',
       });
       if (!res.ok) {
         const data = await res.json();
@@ -124,7 +121,6 @@ export default function ProductAdminSection({ getIdToken }: ProductAdminSectionP
               setEditingProduct(null);
             }}
             loading={formLoading}
-            getIdToken={getIdToken}
           />
         ) : (
           <button

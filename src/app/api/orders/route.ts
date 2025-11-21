@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { init, id } from '@instantdb/admin';
-import schema from '../../../../instant.schema';
-import { requireAdmin, getCurrentUser } from '@/lib/auth';
+import { id } from '@instantdb/admin';
+import { getCurrentUser } from '@/lib/auth';
+import { adminDB } from '@/lib/instant-admin';
+import { isAdmin } from '@/lib/admin';
 import { 
   Order, 
   CreateOrderRequest, 
@@ -10,19 +11,6 @@ import {
   ShippingAddress,
   Product 
 } from '@/types';
-
-// Initialize InstantDB Admin
-const APP_ID = process.env.NEXT_PUBLIC_INSTANT_APP_ID!;
-const ADMIN_TOKEN = process.env.INSTANT_APP_ADMIN_TOKEN!;
-
-if (!APP_ID || !ADMIN_TOKEN) {
-  throw new Error('Missing InstantDB environment variables');
-}
-
-export const adminDB = init({
-  appId: APP_ID,
-  adminToken: ADMIN_TOKEN,
-});
 
 // Generate order number
 function generateOrderNumber(): string {
@@ -45,9 +33,19 @@ function calculateTax(subtotal: number): number {
 // GET - Fetch all orders (Admin only)
 export async function GET(request: NextRequest) {
   try {
-    // Use our working custom authentication system
-    const user = await requireAdmin();
-    if (!user) {
+    // Authenticate admin using InstantDB token from header
+    const sessionToken = request.headers.get('x-instant-token');
+    if (!sessionToken) {
+      return NextResponse.json({ error: 'Unauthorized - No token provided' }, { status: 401 });
+    }
+
+    const authResult = await adminDB.auth.verifyToken(sessionToken);
+    if (!authResult) {
+      return NextResponse.json({ error: 'Unauthorized - Invalid session' }, { status: 401 });
+    }
+
+    const admin = await isAdmin(authResult.id);
+    if (!admin) {
       return NextResponse.json({ error: 'Unauthorized - Admin access required' }, { status: 401 });
     }
 
